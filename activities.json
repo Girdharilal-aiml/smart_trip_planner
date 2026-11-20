@@ -1,0 +1,38 @@
+{
+  "Karachi": [
+    {"name": "Mohatta Palace Museum", "type": "indoor", "cost_pkr": 500, "tags": ["history", "culture", "art"]},
+    {"name": "Clifton Beach", "type": "outdoor", "cost_pkr": 0, "tags": ["nature", "relaxation"]},
+    {"name": "Empress Market", "type": "indoor", "cost_pkr": 200, "tags": ["food", "shopping", "culture"]},
+    {"name": "Frere Hall", "type": "outdoor", "cost_pkr": 0, "tags": ["history", "architecture"]},
+    {"name": "Pakistan Maritime Museum", "type": "indoor", "cost_pkr": 300, "tags": ["history", "family"]},
+    {"name": "Do Darya Food Street", "type": "outdoor", "cost_pkr": 1500, "tags": ["food", "relaxation"]},
+    {"name": "Port Grand", "type": "outdoor", "cost_pkr": 800, "tags": ["food", "shopping", "family"]},
+    {"name": "National Museum of Pakistan", "type": "indoor", "cost_pkr": 400, "tags": ["history", "culture"]},
+    {"name": "Tariq Road Shopping", "type": "indoor", "cost_pkr": 1000, "tags": ["shopping", "fashion"]},
+    {"name": "Sea View Sunset Walk", "type": "outdoor", "cost_pkr": 0, "tags": ["nature", "relaxation"]}
+  ],
+  "Lahore": [
+    {"name": "Badshahi Mosque", "type": "outdoor", "cost_pkr": 0, "tags": ["history", "architecture", "culture"]},
+    {"name": "Lahore Fort", "type": "outdoor", "cost_pkr": 500, "tags": ["history", "architecture"]},
+    {"name": "Walled City Food Walk", "type": "outdoor", "cost_pkr": 1200, "tags": ["food", "culture"]},
+    {"name": "Lahore Museum", "type": "indoor", "cost_pkr": 300, "tags": ["history", "art", "culture"]},
+    {"name": "Shalimar Gardens", "type": "outdoor", "cost_pkr": 200, "tags": ["nature", "history"]},
+    {"name": "Liberty Market", "type": "indoor", "cost_pkr": 1500, "tags": ["shopping", "food"]},
+    {"name": "Wagah Border Ceremony", "type": "outdoor", "cost_pkr": 0, "tags": ["culture", "family"]},
+    {"name": "Jallo Park", "type": "outdoor", "cost_pkr": 400, "tags": ["nature", "family"]},
+    {"name": "Anarkali Bazaar", "type": "indoor", "cost_pkr": 800, "tags": ["shopping", "food", "culture"]},
+    {"name": "Packages Mall", "type": "indoor", "cost_pkr": 1000, "tags": ["shopping", "family", "food"]}
+  ],
+  "Islamabad": [
+    {"name": "Faisal Mosque", "type": "outdoor", "cost_pkr": 0, "tags": ["history", "architecture", "culture"]},
+    {"name": "Pakistan Monument", "type": "outdoor", "cost_pkr": 200, "tags": ["history", "architecture"]},
+    {"name": "Margalla Hills Trail 5", "type": "outdoor", "cost_pkr": 0, "tags": ["nature", "adventure"]},
+    {"name": "Lok Virsa Museum", "type": "indoor", "cost_pkr": 500, "tags": ["culture", "history", "art"]},
+    {"name": "Saidpur Village", "type": "outdoor", "cost_pkr": 600, "tags": ["food", "culture", "relaxation"]},
+    {"name": "Centaurus Mall", "type": "indoor", "cost_pkr": 1200, "tags": ["shopping", "food", "family"]},
+    {"name": "Rawal Lake Viewpoint", "type": "outdoor", "cost_pkr": 0, "tags": ["nature", "relaxation"]},
+    {"name": "Pakistan Museum of Natural History", "type": "indoor", "cost_pkr": 300, "tags": ["family", "history"]},
+    {"name": "Monal Restaurant", "type": "outdoor", "cost_pkr": 2000, "tags": ["food", "relaxation"]},
+    {"name": "Daman-e-Koh", "type": "outdoor", "cost_pkr": 100, "tags": ["nature", "family"]}
+  ]
+}
