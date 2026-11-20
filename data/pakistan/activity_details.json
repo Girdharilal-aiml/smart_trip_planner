@@ -1,0 +1,39 @@
+{
+  "_note": "Added by the project team for the Pakistani activities in activities.json. Descriptions are short, general summaries written for this project. Visit durations are ESTIMATES (typical time a visitor might spend), not measured or official values. No opening hours are included because none were verified.",
+  "Karachi": {
+    "Mohatta Palace Museum": {"duration_min": 90, "description": "Early 20th-century palace in Clifton, now a museum with art and cultural exhibitions."},
+    "Clifton Beach": {"duration_min": 90, "description": "Public beach on Karachi's Arabian Sea coast, popular for walks and sea air."},
+    "Empress Market": {"duration_min": 90, "description": "Colonial-era market in Saddar selling spices, produce and household goods."},
+    "Frere Hall": {"duration_min": 60, "description": "Colonial-era hall with gardens in central Karachi, used for events and exhibitions."},
+    "Pakistan Maritime Museum": {"duration_min": 90, "description": "Museum about Pakistan's naval and maritime history."},
+    "Do Darya Food Street": {"duration_min": 120, "description": "Seaside strip of restaurants serving local dishes and seafood."},
+    "Port Grand": {"duration_min": 120, "description": "Waterfront food and entertainment complex near the old harbour."},
+    "National Museum of Pakistan": {"duration_min": 90, "description": "National museum with archaeology and heritage collections."},
+    "Tariq Road Shopping": {"duration_min": 120, "description": "Busy shopping street known for clothing, fabrics and accessories."},
+    "Sea View Sunset Walk": {"duration_min": 60, "description": "Seafront promenade at Sea View, popular around sunset."}
+  },
+  "Lahore": {
+    "Badshahi Mosque": {"duration_min": 60, "description": "17th-century Mughal mosque, one of the largest in the world."},
+    "Lahore Fort": {"duration_min": 120, "description": "Mughal-era fort in the Walled City and a UNESCO World Heritage Site."},
+    "Walled City Food Walk": {"duration_min": 120, "description": "Tasting walk through the food streets of Lahore's old city."},
+    "Lahore Museum": {"duration_min": 90, "description": "One of Pakistan's oldest museums, with art and archaeology collections."},
+    "Shalimar Gardens": {"duration_min": 90, "description": "17th-century Mughal garden and a UNESCO World Heritage Site."},
+    "Liberty Market": {"duration_min": 120, "description": "Popular market area in Gulberg for clothing, accessories and dining."},
+    "Wagah Border Ceremony": {"duration_min": 150, "description": "Daily flag-lowering ceremony at the border crossing outside Lahore; includes waiting time."},
+    "Jallo Park": {"duration_min": 150, "description": "Large family park on the outskirts of Lahore."},
+    "Anarkali Bazaar": {"duration_min": 120, "description": "Historic bazaar for clothing, jewellery and street food."},
+    "Packages Mall": {"duration_min": 120, "description": "Large modern shopping mall with retail and food outlets."}
+  },
+  "Islamabad": {
+    "Faisal Mosque": {"duration_min": 60, "description": "Modern landmark mosque at the foot of the Margalla Hills."},
+    "Pakistan Monument": {"duration_min": 60, "description": "National monument on Shakarparian hills with views over the city."},
+    "Margalla Hills Trail 5": {"duration_min": 150, "description": "Hiking trail in Margalla Hills National Park."},
+    "Lok Virsa Museum": {"duration_min": 90, "description": "Museum of Pakistani folk heritage and cultural traditions."},
+    "Saidpur Village": {"duration_min": 90, "description": "Restored village at the foot of the Margalla Hills with restaurants and craft shops."},
+    "Centaurus Mall": {"duration_min": 120, "description": "Large shopping mall and tower complex in central Islamabad."},
+    "Rawal Lake Viewpoint": {"duration_min": 90, "description": "Lakeside viewpoint and picnic area at the edge of the city."},
+    "Pakistan Museum of Natural History": {"duration_min": 90, "description": "Natural history museum with geology and wildlife exhibits."},
+    "Monal Restaurant": {"duration_min": 90, "description": "Hilltop restaurant in the Margalla Hills known for its city views."},
+    "Daman-e-Koh": {"duration_min": 60, "description": "Hillside viewpoint in the Margalla Hills overlooking Islamabad."}
+  }
+}
