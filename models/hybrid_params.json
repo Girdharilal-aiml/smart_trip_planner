@@ -1,0 +1,16 @@
+{
+  "params": {
+    "cf_max": 0.3,
+    "cf_halfway": 40.0,
+    "content_share": 0.8,
+    "interest_weight": 0.6,
+    "like_threshold": 4.0
+  },
+  "selected_on": "validation split of train, F1@10 protocol A",
+  "validation_f1_at_10": 0.011834522823533814,
+  "numpy_mf": {
+    "n_factors": 30,
+    "reg": 0.2,
+    "n_epochs": 20
+  }
+}
