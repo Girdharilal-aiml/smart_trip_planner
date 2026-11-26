@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f2">
+  <title>Smart Trip Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Smart Trip Planner home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" role="presentation">
+          <circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="1.8" opacity=".65" />
+          <path d="M20.8 10.8 17.4 18l-7.2 3.4 3.4-7.2 7.2-3.4Z" fill="currentColor" />
+          <circle cx="16" cy="16" r="1.5" fill="#fff" />
+        </svg>
+      </span>
+      <span class="brand-copy"><strong>Smart Trip Planner</strong><small>Travel, thoughtfully planned</small></span>
+    </a>
+    <div class="topbar-right">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span>Personalised travel planning</span>
+      <span class="topbar-divider" aria-hidden="true"></span>
+      <span class="topbar-note">Powered by hybrid recommendations</span>
+    </div>
+  </header>
+
+  <section class="welcome" aria-labelledby="welcome-title">
+    <div class="welcome-copy">
+      <p class="eyebrow"><span class="eyebrow-line"></span> YOUR NEXT ADVENTURE</p>
+      <h1 id="welcome-title">Less planning.<br><em>More discovering.</em></h1>
+      <p class="welcome-text">Tell us what makes a good trip for you. We’ll shape your interests, budget and travel days into a plan worth looking forward to.</p>
+    </div>
+    <div class="welcome-art" aria-hidden="true">
+      <div class="art-sun"></div>
+      <div class="art-hill art-hill-back"></div>
+      <div class="art-hill art-hill-front"></div>
+      <div class="art-path"></div>
+      <div class="art-pin"><span></span></div>
+      <div class="art-caption"><span class="caption-star">✦</span> Make room for wonder</div>
+    </div>
+  </section>
+
+  <main class="layout">
+    <form id="brief" class="panel brief" autocomplete="off">
+      <div class="form-heading">
+        <div>
+          <p class="section-kicker">LET’S GET STARTED</p>
+          <h2>Build your trip</h2>
+          <p class="form-intro">A few details are all we need.</p>
+        </div>
+        <span class="step-bubble">01</span>
+      </div>
+
+      <div class="form-section">
+        <div class="section-title"><span class="section-number">01</span><h3>Where &amp; when</h3></div>
+        <label for="city">Destination
+          <select id="city" required></select>
+        </label>
+        <div class="row2">
+          <label for="start_date">Start date <small>Optional</small>
+            <input type="date" id="start_date">
+          </label>
+          <label for="days">Trip length
+            <div class="input-suffix"><input type="number" id="days" min="1" max="16" value="3" required><span>days</span></div>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="section-title"><span class="section-number">02</span><h3>Your budget</h3></div>
+        <label for="budget">Total trip budget
+          <input type="text" id="budget" inputmode="decimal" placeholder="e.g. 1500000" required>
+        </label>
+        <div class="row2 currency-row">
+          <label for="budget_currency">Budget currency
+            <input type="text" id="budget_currency" maxlength="3" list="currencies" required>
+            <datalist id="currencies"><option>PKR</option><option>IDR</option><option>USD</option><option>EUR</option><option>GBP</option><option>AED</option></datalist>
+          </label>
+          <label for="display_currency">Also show in
+            <input type="text" id="display_currency" maxlength="3" value="USD" list="currencies">
+          </label>
+        </div>
+      </div>
+
+      <fieldset class="form-section">
+        <legend><span class="section-number">03</span> Travel style</legend>
+        <div class="seg" id="style">
+          <label><input type="radio" name="style" value="relaxed"><span class="style-card"><b>Relaxed</b><small>1 stop / day</small></span></label>
+          <label><input type="radio" name="style" value="balanced" checked><span class="style-card"><b>Balanced</b><small>2 stops / day</small></span></label>
+          <label><input type="radio" name="style" value="packed"><span class="style-card"><b>Packed</b><small>3 stops / day</small></span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="form-section">
+        <legend><span class="section-number">04</span> What are you into?</legend>
+        <p class="helper-text">Choose the experiences you’d love to explore.</p>
+        <div id="interests" class="chips"></div>
+        <label class="check" for="only_interests"><input type="checkbox" id="only_interests"><span>Only show places matching my interests</span></label>
+      </fieldset>
+
+      <div class="form-section traveller-section">
+        <div class="section-title"><span class="section-number">05</span><h3>Travelling with</h3></div>
+        <label for="user_id">Traveller profile
+          <select id="user_id"><option value="">New traveller (no history)</option></select>
+        </label>
+        <details id="rate-panel">
+          <summary><span class="rating-icon">★</span><span>Rate places you already know<small>Helps personalise your recommendations</small></span></summary>
+          <div id="rate-list"></div>
+        </details>
+      </div>
+
+      <div class="submit-area">
+        <button type="submit" id="go" class="primary">
+          <span>Plan my trip</span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <p class="privacy-note"><span aria-hidden="true">✦</span> Your plan is tailored to the choices you make.</p>
+      </div>
+    </form>
+
+    <section class="results" id="results" aria-live="polite">
+      <div class="empty panel" id="empty">
+        <div class="empty-topline"><span class="mini-sparkle">✦</span><span>YOUR PERSONAL TRAVEL BLUEPRINT</span></div>
+        <div class="empty-illustration" aria-hidden="true">
+          <div class="empty-orbit orbit-one"></div>
+          <div class="empty-orbit orbit-two"></div>
+          <div class="empty-sun"></div>
+          <div class="empty-mountain mountain-one"></div>
+          <div class="empty-mountain mountain-two"></div>
+          <div class="empty-road"></div>
+          <div class="empty-flag">✦</div>
+        </div>
+        <div class="empty-copy">
+          <p class="section-kicker">YOUR ITINERARY STARTS HERE</p>
+          <h2>A little curiosity<br>goes a long way.</h2>
+          <p>Choose a destination, set your budget and tell us what you enjoy. Your planner will bring together recommendations, weather-aware days and a practical attraction budget.</p>
+        </div>
+        <div class="how-it-works">
+          <div><span class="how-icon">⌖</span><b>Made for you</b><small>Recommendations shaped by your interests</small></div>
+          <div><span class="how-icon">◷</span><b>Day by day</b><small>Attractions arranged around your time</small></div>
+          <div><span class="how-icon">↗</span><b>Budget aware</b><small>Keep your spending in view</small></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot" id="foot">
+    <span>SMART TRIP PLANNER</span>
+    <span>Thoughtful recommendations. Better journeys.</span>
+  </footer>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
