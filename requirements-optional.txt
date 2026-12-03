@@ -1,0 +1,4 @@
+# Only needed to RECOVER the original Surprise SVD (scripts/recover_svd.py) or to re-run the
+# notebook's SVD cells, on a machine where compiled Surprise modules are allowed to load
+# (Linux, WSL, Google Colab). The application itself does NOT need this.
+scikit-surprise>=1.1.3
