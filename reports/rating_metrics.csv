@@ -1,0 +1,9 @@
+Model,RMSE,MAE,Note
+Baseline: global mean,1.358988041152149,1.1452800708827235,constant
+Baseline: item mean,1.4031141476634426,1.1982479718450174,
+Baseline: user mean,1.3780644709973722,1.1776816834328736,
+"Collaborative: Surprise SVD (optimized, recovered)",1.3748042243001615,1.174870548798135,"original model, NumPy inference"
+Collaborative: NumPy MF (re-implementation),1.3877209130147634,1.1867792061413822,NOT Surprise
+Content-based (similarity-weighted own ratings),1.3782901838147976,1.1783634863273567,
+Hybrid (recovered SVD + content),1.3759823134265563,1.1766912314117737,
+Hybrid (NumPy MF + content),1.3768620679276715,1.1776036192112984,
