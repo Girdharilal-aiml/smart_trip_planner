@@ -6,7 +6,7 @@ import numpy as np
 
 from recsys import catalog as catalog_mod, data_loader, paths
 from recsys.collaborative import MatrixFactorizationModel
-from recsys.content_based import ContentBasedRecommender, ModelCompatibilityError, load_or_fit
+from recsys.content_based import ContentBasedRecommender, ModelCompatibilityError, catalog_fingerprint, load_or_fit
 from recsys.evaluation import precision_recall_f1, ranking_metrics
 from recsys.hybrid import HybridParams, HybridRecommender
 
@@ -58,6 +58,23 @@ class ContentBased(Base):
             corrupt.write_bytes(b"garbage")
             self.assertEqual(load_or_fit(self.catalog, corrupt)[1], "refit")
 
+    def test_same_length_description_edit_changes_fingerprint(self):
+        edited = self.catalog.copy(deep=True)
+        original = str(edited.loc[edited.index[0], "description"])
+        replacement = ("X" if not original.startswith("X") else "Y") + original[1:]
+        self.assertEqual(len(original), len(replacement))
+        edited.loc[edited.index[0], "description"] = replacement
+        self.assertNotEqual(catalog_fingerprint(self.catalog), catalog_fingerprint(edited))
+
+    def test_refitted_content_model_is_saved(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "content.joblib"
+            model, how = load_or_fit(self.catalog, path)
+            self.assertEqual(how, "refit")
+            self.assertTrue(path.exists())
+            loaded = ContentBasedRecommender.load(path, self.catalog)
+            self.assertEqual(loaded.matrix.shape, model.matrix.shape)
+
     def test_empty_catalog_rejected(self):
         with self.assertRaises(ValueError):
             ContentBasedRecommender.fit(self.catalog.iloc[0:0])
@@ -85,6 +102,7 @@ class HybridBehaviour(Base):
         out = self.hybrid.recommend(city="Jakarta", k=5)
         self.assertEqual(out["mode"].iloc[0], "prior_only")
         self.assertEqual(out["rating"].iloc[0], self.catalog[self.catalog["city"] == "Jakarta"]["rating"].max())
+        self.assertTrue(np.allclose(out["w_prior"], 1.0))
 
     def test_limited_history_user_gets_folded_in_cf(self):
         out = self.hybrid.recommend(user_ratings={1: 5, 2: 4, 3: 2}, city="Jakarta", interests=["culture"], k=5)
@@ -121,8 +139,35 @@ class HybridBehaviour(Base):
         out = self.hybrid.recommend(user_id=5, city="Lahore", interests=["history"], k=5)
         self.assertEqual(len(out), 5)
         self.assertTrue((out["w_cf"] == 0).all())
+        self.assertTrue(np.allclose(out["w_cb"], 1.0))
+        self.assertTrue(np.allclose(out["w_prior"], 0.0))
         self.assertTrue((out["currency"] == "PKR").all())
         self.assertTrue(out["rating"].isna().all())
+
+    def test_pakistani_destination_without_any_signal_is_unranked_not_neutral_prior(self):
+        out = self.hybrid.recommend(city="Lahore", k=5)
+        self.assertEqual(out["mode"].iloc[0], "catalog_only")
+        self.assertTrue(np.allclose(out["score"], 0.0))
+        self.assertTrue(np.allclose(out["w_cf"], 0.0))
+        self.assertTrue(np.allclose(out["w_cb"], 0.0))
+        self.assertTrue(np.allclose(out["w_prior"], 0.0))
+        self.assertTrue(out["why"].str.contains("catalog order").all())
+        self.assertEqual(out["item_id"].tolist(), sorted(out["item_id"].tolist()))
+
+    def test_only_available_component_gets_full_remaining_weight(self):
+        content_only = HybridRecommender(
+            self.catalog, self.ratings, self.cf, self.content,
+            HybridParams(content_share=0.0)
+        ).recommend(city="Lahore", interests=["history"], k=3)
+        self.assertTrue(np.allclose(content_only["w_cb"], 1.0))
+        self.assertTrue(np.allclose(content_only["w_prior"], 0.0))
+
+        prior_only = HybridRecommender(
+            self.catalog, self.ratings, self.cf, self.content,
+            HybridParams(content_share=1.0)
+        ).recommend(city="Jakarta", k=3)
+        self.assertTrue(np.allclose(prior_only["w_prior"], 1.0))
+        self.assertTrue(np.allclose(prior_only["w_cb"], 0.0))
 
     def test_zero_budget_returns_only_free_places_and_unknown_city_is_empty(self):
         free = self.hybrid.recommend(city="Jakarta", max_price=0, k=20)
