@@ -34,8 +34,14 @@ def make_document(row):
 def catalog_fingerprint(catalog):
     """Short hash of what the content model depends on, to detect stale saved models."""
     h = hashlib.sha256()
-    for row in catalog.itertuples(index=False):
-        h.update(f"{row.item_id}|{row.name}|{row.city}|{','.join(row.tags)}|{len(row.description)}".encode())
+    # Hash the exact normalized text fed to TF-IDF, not merely the description length.
+    # This detects same-length text edits as well as changes to names, cities or tags.
+    h.update(b"tfidf-document-input-v2\0")
+    for _, row in catalog.iterrows():
+        h.update(str(int(row["item_id"])).encode("utf-8"))
+        h.update(b"\0")
+        h.update(make_document(row).encode("utf-8"))
+        h.update(b"\0")
     return h.hexdigest()[:16]
 
 
@@ -170,8 +176,10 @@ class ContentBasedRecommender:
 
 
 def load_or_fit(catalog, path):
-    """Use the saved content model when valid, otherwise refit (fast: <1 s)."""
+    """Load a compatible saved model, otherwise refit and persist the replacement."""
     try:
         return ContentBasedRecommender.load(path, catalog), "loaded"
     except (FileNotFoundError, ModelCompatibilityError):
-        return ContentBasedRecommender.fit(catalog), "refit"
+        model = ContentBasedRecommender.fit(catalog)
+        model.save(path)
+        return model, "refit"
