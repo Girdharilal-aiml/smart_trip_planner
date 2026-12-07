@@ -38,7 +38,7 @@
       state.destinations = d.destinations;
       $("city").innerHTML = d.destinations.map((x) => `<option value="${esc(x.city)}">${esc(x.city)}, ${esc(x.country)}</option>`).join("");
       $("user_id").insertAdjacentHTML("beforeend", u.users.map((x) => `<option value="${x.user_id}">${esc(x.label)}</option>`).join(""));
-      $("foot").textContent = `Models: collaborative = ${d.status.collaborative || "n/a"}; content = ${d.status.content || "n/a"}. Prices are dataset estimates, not live quotes.`;
+      $("foot").textContent = `Available models: collaborative = ${d.status.collaborative || "n/a"}; content = ${d.status.content || "n/a"}. Active recommendation components depend on destination and available data. Prices are dataset estimates, not live quotes.`;
       const t = new Date(); $("start_date").min = t.toISOString().slice(0, 10);
       await onCityChange();
     } catch (e) { setStatus(e.message, true); }
@@ -72,13 +72,24 @@
   }
 
   // ---------- rendering ----------
-  const MODE_TEXT = {
-    personalised: "Personalised: collaborative + content + ratings",
-    limited_history: "Limited history: ratings you entered + content + ratings",
-    interests_only: "Cold start: matched to your interests + public ratings",
-    content_only: "Content-based + public ratings",
-    prior_only: "Cold start: best public ratings in this destination",
-  };
+  function recommendationMode(p) {
+    // Describe only components that contributed to the displayed recommendations.
+    // A model can be loaded globally without having usable data for this destination.
+    const rows = p.recommendations || [];
+    const has = (field) => rows.some((r) => Number(r[field] || 0) > 1e-9);
+    const cf = has("w_cf"), cb = has("w_cb"), prior = has("w_prior");
+
+    if (cf && cb && prior) return "Hybrid: collaborative + content + public ratings";
+    if (cf && cb) return "Hybrid: collaborative + content";
+    if (cf && prior) return "Hybrid: collaborative + public ratings";
+    if (cb && prior) return "Cold start: interests/content + public ratings";
+    if (cf) return "Collaborative filtering: user-rating history";
+    if (cb) return p.mode === "content_only"
+      ? "Content-based: similar places and/or selected interests"
+      : "Cold start: interest-based content recommendations";
+    if (prior) return "Cold start: public-rating ranking";
+    return "Unranked: no rating or preference signal; catalog order";
+  }
 
   function renderPlan(p) {
     state.plan = p;
@@ -91,9 +102,10 @@
         <div class="stat"><span>Total budget</span><b>${both(b.total)}</b></div>
         <div class="stat"><span>Planned attractions</span><b>${both(b.planned_activities)}</b></div>
         <div class="stat"><span>Left of attraction budget</span><b>${both(b.unspent_activity_budget)}</b></div>
-        <div class="stat"><span>Recommendation mode</span><b style="font-size:14px">${esc(MODE_TEXT[p.mode] || p.mode)}</b></div>
+        <div class="stat"><span>Recommendation mode</span><b style="font-size:14px">${esc(recommendationMode(p))}</b></div>
       </div>
       <div class="notes" ${notes.length ? "" : "hidden"}><ul>${notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>
+      <p class="score-note">Ranking scores help order the options. They are model scores, not exact interest-match percentages or probabilities.</p>
       <div class="tabs" role="tablist">
         <button class="tab" role="tab" data-tab="itinerary" aria-selected="true">Itinerary</button>
         <button class="tab" role="tab" data-tab="recs" aria-selected="false">Recommendations</button>
@@ -121,7 +133,7 @@
           <div class="time">${esc(s.start)}<small>to ${esc(s.end)}</small></div>
           <div><h3>${esc(s.name)}</h3>
             <div class="meta"><span class="tagpill">${esc(s.category)}</span><span class="tagpill">${esc(s.setting)}</span>
-              <span>${s.duration_min} min${s.duration_estimated ? " (est.)" : ""}</span><span>match ${Math.round(s.score * 100)}%</span></div>
+              <span>${s.duration_min} min${s.duration_estimated ? " (est.)" : ""}</span><span>rank score ${Math.round(s.score * 100)}/100</span></div>
             <p class="why">${esc(s.why)}</p></div>
           <div class="cost">${s.cost === 0 ? "Free" : both(s.cost)}</div>
         </li>`).join("");
@@ -134,10 +146,18 @@
 
   function recsHTML(p) {
     if (!p.recommendations.length) return `<div class="panel">No attractions match these filters.</div>`;
-    return `<div class="legend" style="margin-bottom:10px"><span><b style="background:var(--cf)"></b>Collaborative</span><span><b style="background:var(--cb)"></b>Content / interests</span><span><b style="background:var(--pr)"></b>Public rating</span></div>
+    const hasCF = p.recommendations.some((r) => (r.w_cf || 0) > 0);
+    const hasCB = p.recommendations.some((r) => (r.w_cb || 0) > 0);
+    const hasPrior = p.recommendations.some((r) => (r.w_prior || 0) > 0);
+    const legendItems = [
+      hasCF ? `<span><b style="background:var(--cf)"></b>Collaborative</span>` : "",
+      hasCB ? `<span><b style="background:var(--cb)"></b>Content / interests</span>` : "",
+      hasPrior ? `<span><b style="background:var(--pr)"></b>Public rating</span>` : "",
+    ].filter(Boolean).join("");
+    return `${legendItems ? `<div class="legend" style="margin-bottom:10px">${legendItems}</div>` : ""}
       <div class="cards">${p.recommendations.map((r, i) => `
       <article class="panel rec">
-        <div class="top1"><div><span class="rank">#${i + 1}</span><h3>${esc(r.name)}</h3></div><div class="score" title="Hybrid score">${Math.round(r.score * 100)}</div></div>
+        <div class="top1"><div><span class="rank">#${i + 1}</span><h3>${esc(r.name)}</h3></div><div class="score" title="Ranking score, not a match percentage">${Math.round(r.score * 100)}</div></div>
         <div class="bar" role="img" aria-label="Score parts: collaborative ${Math.round(r.cf_part * 100)}, content ${Math.round(r.cb_part * 100)}, rating ${Math.round(r.prior_part * 100)}">
           <i style="width:${r.cf_part * 100}%;background:var(--cf)"></i><i style="width:${r.cb_part * 100}%;background:var(--cb)"></i><i style="width:${r.prior_part * 100}%;background:var(--pr)"></i></div>
         <div class="meta"><span class="tagpill">${esc(r.category)}</span><span class="tagpill">${esc(r.setting)}</span>
