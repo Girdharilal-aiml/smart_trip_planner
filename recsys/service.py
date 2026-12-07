@@ -132,8 +132,11 @@ class TripPlanningService:
                 raise ValueError("Interests must be a list.")
             valid, unknown = validation.validate_interests(
                 ",".join(str(i) for i in interests_in), dest["interests"])
+            only_interests = bool(payload.get("only_interests"))
+            if only_interests and not valid:
+                raise ValueError("Select at least one valid interest before enabling 'only selected interests'.")
             req = {"city": city, "dest": dest, "interests": valid, "unknown_interests": unknown,
-                   "only_interests": bool(payload.get("only_interests"))}
+                   "only_interests": only_interests}
 
             uid = payload.get("user_id")
             if uid in (None, ""):
@@ -178,11 +181,11 @@ class TripPlanningService:
         if req["unknown_interests"]:
             notes.append("Ignored unknown interests: " + ", ".join(req["unknown_interests"]) + ".")
         uid = req["user_id"]
-        if uid is not None and not self.hybrid.cf.knows_user(uid) and not req["user_ratings"]:
-            notes.append(f"User {uid} is not in the rating data, so recommendations use your interests and general ratings (cold start).")
-        if req["dest"]["region"] == "pakistan" and (uid is not None or req["user_ratings"]):
-            notes.append("Pakistani attractions have no user ratings, so collaborative filtering is not used here; "
-                         "results come from your interests and the content model.")
+        if uid is not None and not (self.hybrid.cf and self.hybrid.cf.knows_user(uid)) and not req["user_ratings"]:
+            notes.append(f"User {uid} is not in the rating data, so recommendations use your interests and available destination information (cold start).")
+        if req["dest"]["region"] == "pakistan":
+            notes.append("This destination has no public ratings or collaborative-filtering history. Results use your selected interests "
+                         "and/or content similarity to places you have rated; without either signal, attractions are shown in catalog order.")
         return notes
 
     def _rank(self, req, k, max_price=None):
