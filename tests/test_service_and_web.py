@@ -33,7 +33,7 @@ class PlanTests(unittest.TestCase):
     def test_pakistani_plan_keeps_pkr_and_notes_missing_cf(self):
         out = self.svc.plan({"city": "lahore", "days": 2, "budget": "60,000", "interests": ["history"], "user_id": 5})
         self.assertEqual(out["currency"], "PKR")
-        self.assertTrue(any("no user ratings" in n for n in out["notes"]))
+        self.assertTrue(any("no public ratings or collaborative-filtering history" in n for n in out["notes"]))
         stops = [s for d in out["itinerary"]["days"] for s in d["stops"]]
         self.assertTrue(stops)
         self.assertTrue(all(s["duration_estimated"] for s in stops))
@@ -65,10 +65,13 @@ class PlanTests(unittest.TestCase):
     def test_weather_failure_does_not_stop_planning(self):
         def failing(lat, lon, days, start=None):
             raise services.ServiceError("weather service is down")
-        svc = TripPlanningService(self.svc.catalog, self.svc.ratings, self.svc.hybrid, weather_fn=failing, rate_fn=fake_rate)
-        out = svc.plan({**BASE, "start_date": "2026-11-25"})
+        today = datetime.date.today()
+        start_date = today + datetime.timedelta(days=5)
+        svc = TripPlanningService(self.svc.catalog, self.svc.ratings, self.svc.hybrid, weather_fn=failing,
+                                  rate_fn=fake_rate, today_fn=lambda: today)
+        out = svc.plan({**BASE, "start_date": start_date.isoformat()})
         self.assertTrue(any("not weather-checked" in n for n in out["notes"]))
-        self.assertEqual(out["itinerary"]["days"][0]["date"], "2026-11-25")
+        self.assertEqual(out["itinerary"]["days"][0]["date"], start_date.isoformat())
         self.assertEqual(out["itinerary"]["days"][0]["weather"]["description"], "Forecast unavailable")
         self.assertTrue(any(d["stops"] for d in out["itinerary"]["days"]))
 
@@ -115,6 +118,17 @@ class PlanTests(unittest.TestCase):
     def test_only_selected_interests_filter(self):
         out = self.svc.recommend({"city": "Bandung", "interests": ["nature"], "only_interests": True})
         self.assertTrue(all("nature" in r["tags"] for r in out["recommendations"]))
+
+    def test_only_selected_interests_requires_at_least_one_valid_interest(self):
+        for interests in ([], ["unknown-interest"], ""):
+            with self.subTest(interests=interests):
+                with self.assertRaises(PlanningError):
+                    self.svc.recommend({"city": "Bandung", "interests": interests, "only_interests": True})
+
+    def test_pakistan_without_interests_is_clearly_unranked(self):
+        out = self.svc.recommend({"city": "Karachi"})
+        self.assertEqual(out["mode"], "catalog_only")
+        self.assertTrue(any("shown in catalog order" in note for note in out["notes"]))
 
     def test_result_is_json_serialisable(self):
         import json
