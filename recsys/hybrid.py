@@ -8,7 +8,8 @@ Design (kept simple so it can be explained and defended):
   CF     predicted rating from matrix factorisation, rescaled (r - 1) / 4.
   CB     cosine similarity to the user's profile (places they liked + stated interests),
          min-max scaled over the candidate places.
-  PRIOR  the dataset's public rating of the place (0..5 -> 0..1); 0.5 when unknown.
+  PRIOR  the dataset's public rating of the place (0..5 -> 0..1). Missing ratings are
+         unavailable; they do not receive an artificial neutral score.
 
   Weights depend on how much we know about the user (confidence-based):
         w_cf = cf_max * n / (n + cf_halfway)       n = number of ratings the user has
@@ -20,8 +21,9 @@ Design (kept simple so it can be explained and defended):
 Cold start:
   * known user, many ratings   -> "personalised"
   * few ratings supplied       -> CF by fold-in (limited-history user) + content
-  * no ratings, interests only -> content (interests) + prior
-  * nothing at all             -> prior (popular, well-rated places)
+  * no ratings, interests only -> content (interests) + prior when known
+  * nothing at all             -> prior where public ratings exist
+  * no usable signals          -> stable catalog order, clearly marked as unranked
 Parameters are chosen on a VALIDATION split, never on the test set (see scripts/evaluate.py).
 """
 
@@ -75,8 +77,8 @@ class HybridRecommender:
         self.params = params or HybridParams()
         self.item_ids = self.catalog["item_id"].to_numpy(np.int64)
         rating = self.catalog["rating"].to_numpy(float)
-        self.prior = np.where(np.isnan(rating), 0.5, rating / 5.0)
         self.prior_known = ~np.isnan(rating)
+        self.prior = np.where(self.prior_known, rating / 5.0, 0.0)
         self._user_cache = {}
         self._by_user = {int(u): g for u, g in ratings.groupby("User_Id")} if ratings is not None else {}
 
@@ -102,7 +104,7 @@ class HybridRecommender:
     def components(self, history, user_id=None, interests=None, use_cf=True, use_cb=True, use_prior=True):
         """
         Raw component arrays for the WHOLE catalog (before filtering):
-        returns dict(cf, cf_available, cb, cb_available, prior, n, state).
+        returns component values and availability masks for CF, content and public ratings.
         `history` = {item_id: rating} (may be empty).
         """
         p, n = self.params, len(history)
@@ -128,7 +130,8 @@ class HybridRecommender:
                 if state == "prior_only":
                     state = "interests_only" if hv is None else "content_only"
         return {"cf": cf, "cf_ok": cf_ok, "cb": cb, "cb_ok": cb_ok,
-                "prior": self.prior, "n": n, "state": state, "use_prior": use_prior}
+                "prior": self.prior, "prior_ok": self.prior_known,
+                "n": n, "state": state, "use_prior": use_prior}
 
     def blend(self, comp, mask):
         """Combine components for the masked candidates. Returns (score, cf_n, cb_n, w_cf, w_cb, w_pr)."""
@@ -138,11 +141,20 @@ class HybridRecommender:
         base_cf = p.cf_max * n / (n + p.cf_halfway) if n > 0 else 0.0
         w_cf = np.where(comp["cf_ok"], base_cf, 0.0)
         rest = 1.0 - w_cf
-        w_cb = np.where(comp["cb_ok"], rest * p.content_share, 0.0)
-        w_pr = rest - w_cb if comp["use_prior"] else np.zeros_like(rest)
+
+        # A component only receives weight when it has a real signal for this item.
+        # Normalize the available components below, so a missing public rating gives
+        # its share to content/CF instead of creating an artificial neutral prior.
+        prior_available = comp["prior_ok"] & comp["use_prior"]
+        cb_available = comp["cb_ok"]
+        cb_share = np.where(prior_available, p.content_share, 1.0)
+        prior_share = np.where(cb_available, 1.0 - p.content_share, 1.0)
+        w_cb = np.where(cb_available, rest * cb_share, 0.0)
+        w_pr = np.where(prior_available, rest * prior_share, 0.0)
         total = w_cf + w_cb + w_pr
-        total = np.where(total <= 0, 1.0, total)                 # nothing available: score 0
-        w_cf, w_cb, w_pr = w_cf / total, w_cb / total, w_pr / total
+        has_signal = total > 0
+        safe_total = np.where(has_signal, total, 1.0)
+        w_cf, w_cb, w_pr = w_cf / safe_total, w_cb / safe_total, w_pr / safe_total
         score = w_cf * cf_n + w_cb * cb_n + w_pr * comp["prior"]
         return score, cf_n, cb_n, w_cf, w_cb, w_pr
 
@@ -171,6 +183,14 @@ class HybridRecommender:
         comp = self.components(history, user_id, interests)
         score, cf_n, cb_n, w_cf, w_cb, w_pr = self.blend(comp, mask)
 
+        # The model state is global, but a filtered destination may have no usable
+        # signal at all (for example, Pakistan has no public ratings or CF data).
+        # Do not label such results as "prior_only" or imply they are ranked by quality.
+        has_cf = bool((comp["cf_ok"] & mask).any())
+        has_cb = bool((comp["cb_ok"] & mask).any())
+        has_prior = bool((comp["prior_ok"] & mask).any()) and comp["use_prior"]
+        result_state = comp["state"] if (has_cf or has_cb or has_prior) else "catalog_only"
+
         idx = np.flatnonzero(mask)
         if len(idx) == 0:
             return pd.DataFrame(columns=["item_id", "name", "score"])
@@ -181,18 +201,19 @@ class HybridRecommender:
         out["score"] = score[idx]
         out["cf_part"], out["cb_part"], out["prior_part"] = w_cf[idx] * cf_n[idx], w_cb[idx] * cb_n[idx], w_pr[idx] * comp["prior"][idx]
         out["w_cf"], out["w_cb"], out["w_prior"] = w_cf[idx], w_cb[idx], w_pr[idx]
-        out["mode"] = comp["state"]
-        out["why"] = [self._explain(comp, interests, history, int(pos), float(w_cf[pos]), float(cf_n[pos]))
+        out["mode"] = result_state
+        out["why"] = [self._explain(comp, interests, history, int(pos), float(w_cf[pos]), float(cf_n[pos]),
+                                    result_state)
                       for pos in idx]
         return out.reset_index(drop=True)
 
-    def _explain(self, comp, interests, history, pos, w_cf, cf_n):
+    def _explain(self, comp, interests, history, pos, w_cf, cf_n, result_state=None):
         row = self.catalog.iloc[pos]
         reasons = []
         wanted = {i.lower() for i in (interests or [])}
         matched = sorted(wanted & set(row["tags"]))
         if matched:
-            reasons.append(f"matches your interests ({', '.join(matched)})")
+            reasons.append(f"Your selected interests overlap this place's tags ({', '.join(matched)})")
         if w_cf > 0 and 1 + 4 * cf_n >= 3.5:
             reasons.append(f"users with similar taste are predicted to rate it {1 + 4 * cf_n:.1f}/5")
         liked = [i for i, r in history.items() if r >= self.params.like_threshold]
@@ -206,7 +227,12 @@ class HybridRecommender:
         if self.prior_known[pos] and row["rating"] >= 4.5:
             reasons.append(f"highly rated in the dataset ({row['rating']:.1f}/5)")
         if not reasons:
-            reasons.append("a well-rounded choice for this destination" if comp["state"] == "prior_only"
-                           else "related to your profile")
+            state = result_state or comp["state"]
+            if state == "catalog_only":
+                reasons.append("no rating or preference signal is available; shown in catalog order")
+            elif state == "prior_only":
+                reasons.append("ranked using available public rating data")
+            else:
+                reasons.append("related to your profile")
         text = "; ".join(reasons)
         return text[0].upper() + text[1:]
