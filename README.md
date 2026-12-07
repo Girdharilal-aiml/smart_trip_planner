@@ -165,7 +165,7 @@ python -m venv venv
 venv\Scripts\activate        # Windows   (macOS/Linux: source venv/bin/activate)
 pip install -r requirements.txt
 ```
-`requirements.txt` has no compiled-extension dependency beyond NumPy/pandas/scikit-learn (the libraries your notebook already uses). Surprise is optional (`requirements-optional.txt`).
+`requirements.txt` has no compiled-extension dependency beyond NumPy/pandas/scikit-learn. Surprise is optional (`requirements-optional.txt`) and is needed only to recover the original Surprise model on a compatible machine; the current notebook and application do not require it.
 
 ## Run
 **Web interface**
@@ -211,7 +211,7 @@ Other endpoints: `GET /api/destinations`, `GET /api/users`, `GET /api/popular?ci
 ```
 python -m unittest discover
 ```
-**276 tests, all passing** in the final run (181 original + 95 new; no internet needed, APIs are mocked). New tests cover data loading, the recovered model reproducing the recorded results, unknown users/items, cold start, fold-in, budget constraints, itinerary rules, invalid inputs, API-failure handling, model saving/loading (including corrupt/stale files) and the web endpoints. The front-end JavaScript was additionally exercised once against the live server using jsdom (not part of the repository's test suite).
+The suite contains 282 tests (no internet is needed; external API calls are mocked). Tests cover data loading, model evaluation, unknown users/items, cold start, fold-in, budget constraints, itinerary rules, invalid inputs, API-failure handling, stale-model detection and web endpoints. The front-end JavaScript was additionally exercised against the live server using jsdom (not part of the repository's test suite).
 
 ## Project structure
 | Path | Purpose |
@@ -223,7 +223,7 @@ python -m unittest discover
 | `data/raw`, `data/processed` | Kaggle data and cleaned files (untouched) |
 | `data/pakistan/activity_details.json` | descriptions and estimated durations for Pakistani activities |
 | `reports/` | generated evaluation CSVs and report |
-| `notebooks/` | original notebook (untouched; its SVD cells cannot run on the blocked Windows machine) |
+| `notebooks/` | data exploration, preprocessing, current model loading, example recommendations and saved evaluation results |
 | `main.py`, `services.py`, `planner.py`, `scoring.py`, `validation.py`, `expenses.py`, `models.py`, `activities.json`, `test_*.py` | original application and its tests (`services.py` and `validation.py` only gained optional start-date support) |
 | `tests/` | new tests |
 
@@ -239,7 +239,7 @@ python -m unittest discover
 - Evaluation treats unrated places as not relevant (pessimistic) and uses a single seeded split.
 - Tested only with the library versions listed in `requirements.txt` on Linux; the web UI was not opened in a real browser or on Windows by me. The Google Fonts link needs internet (system fonts are used otherwise).
 - Expenses in the web UI are stored in the browser (localStorage) per plan.
-- `content_tfidf.joblib` is tied to the scikit-learn version; if it mismatches, the app refits the content model automatically (under one second).
+- `content_tfidf.joblib` is tied to the scikit-learn version; if it mismatches or the catalog text changes, the app refits the content model and saves the replacement automatically.
 
 ---
 ## Original command-line application (kept, still works)
