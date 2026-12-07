@@ -1,6 +1,8 @@
 # Core (needed to run the app, the scripts and the tests).
-# Tested with: Python 3.12, numpy 2.5, pandas 3.0, scikit-learn 1.9, joblib 1.6, requests 2.34, Flask 3.1.
-# Older versions inside these ranges are expected to work but were NOT tested.
+# The bundled content_tfidf.joblib was created with scikit-learn 1.9.1.
+# If your installed version differs, the app safely refits and saves a compatible
+# TF-IDF model the first time it starts. Use the same version to load the artifact
+# without refitting. Older versions inside these ranges are not all tested.
 requests>=2.28.0
 numpy>=1.24.0
 pandas>=2.0.0,<4
